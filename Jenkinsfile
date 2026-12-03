@@ -86,7 +86,7 @@ spec:
             steps {
                 container('kubectl') {
                     sh """
-                        kubectl create deployment ${IMAGE_NAME} --image=${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} -n jenkins --dry-run=client -o yaml | kubectl apply -f -
+                        kubectl create deployment ${IMAGE_NAME} --image=${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} -n jenkins --dry-run=client -o yaml | kubectl apply -n jenkins -f -
                         kubectl rollout status deployment/${IMAGE_NAME} -n jenkins --timeout=60s
                     """
                 }
