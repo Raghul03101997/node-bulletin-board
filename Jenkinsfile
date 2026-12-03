@@ -36,15 +36,16 @@ spec:
     }
 
     environment {
-        DOCKER_USER   = credentials('docker-hub-credentials') // e.g. 'johndoe'
-        IMAGE_NAME    = 'getting-started-app'
-        IMAGE_TAG     = "${BUILD_NUMBER}"
+        // Automatically creates env.DOCKER_CREDS_USR and env.DOCKER_CREDS_PSW
+        DOCKER_CREDS = credentials('docker-hub-credentials')
+        IMAGE_NAME   = 'getting-started-app'
+        IMAGE_TAG    = "${BUILD_NUMBER}"
     }
 
     stages {
         stage('1. Checkout Code') {
             steps {
-                echo "Source code automatically checked out by SCM runner!"
+                echo "Source code checked out by SCM runner!"
             }
         }
 
@@ -52,7 +53,8 @@ spec:
             steps {
                 container('docker-cli') {
                     dir('bulletin-board-app') {
-                        sh "docker build -t ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} ."
+                        // Use env.DOCKER_CREDS_USR to read from environment variables
+                        sh "docker build -t ${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} ."
                     }
                 }
             }
@@ -61,7 +63,7 @@ spec:
         stage('3. Security Scan (Trivy)') {
             steps {
                 container('trivy') {
-                    sh "trivy image --severity HIGH,CRITICAL ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG}"
+                    sh "trivy image --severity HIGH,CRITICAL ${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG}"
                 }
             }
         }
@@ -69,12 +71,10 @@ spec:
         stage('4. Push to Docker Hub') {
             steps {
                 container('docker-cli') {
-                    withCredentials([usernamePassword(credentialsId: "${CRED_ID}", usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                        sh "echo \$DOCKER_CREDS_PSW | docker login -u \$DOCKER_CREDS_USR --password-stdin"
-                        sh "docker push ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG}"
-                        sh "docker tag ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_CREDS_USR}/${IMAGE_NAME}:latest"
-                        sh "docker push ${DOCKER_CREDS_USR}/${IMAGE_NAME}:latest"
-                    }
+                    sh "echo \$DOCKER_CREDS_PSW | docker login -u \$DOCKER_CREDS_USR --password-stdin"
+                    sh "docker push ${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG}"
+                    sh "docker tag ${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} ${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:latest"
+                    sh "docker push ${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:latest"
                 }
             }
         }
@@ -83,7 +83,7 @@ spec:
             steps {
                 container('kubectl') {
                     sh """
-                        kubectl create deployment ${IMAGE_NAME} --image=${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} -n jenkins --dry-run=client -o yaml | kubectl apply -f -
+                        kubectl create deployment ${IMAGE_NAME} --image=${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} -n jenkins --dry-run=client -o yaml | kubectl apply -f -
                         kubectl rollout status deployment/${IMAGE_NAME} -n jenkins --timeout=60s
                     """
                 }
@@ -93,10 +93,11 @@ spec:
 
     post {
         always {
-            cleanWs()
+            // Built-in Jenkins step; no extra plugin required
+            deleteDir()
         }
         success {
-            echo "Successfully built, scanned, pushed, and deployed!"
+            echo "Pipeline completed successfully!"
         }
     }
 }
