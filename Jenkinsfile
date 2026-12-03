@@ -52,7 +52,9 @@ spec:
         stage('2. Build Docker Image') {
             steps {
                 container('docker-cli') {
-                    sh "docker build -t ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} ."
+                    dir('bulletin-board-app') {
+                        sh "docker build -t ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} ."
+                    }
                 }
             }
         }
