@@ -36,10 +36,9 @@ spec:
     }
 
     environment {
-        DOCKER_USER   = 'YOUR_DOCKERHUB_USERNAME' // e.g. 'johndoe'
+        DOCKER_USER   = credentials('docker-hub-credentials') // e.g. 'johndoe'
         IMAGE_NAME    = 'getting-started-app'
         IMAGE_TAG     = "${BUILD_NUMBER}"
-        CRED_ID       = 'docker-hub-credentials'
     }
 
     stages {
@@ -53,7 +52,7 @@ spec:
             steps {
                 container('docker-cli') {
                     dir('bulletin-board-app') {
-                        sh "docker build -t ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} ."
+                        sh "docker build -t ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} ."
                     }
                 }
             }
@@ -62,7 +61,7 @@ spec:
         stage('3. Security Scan (Trivy)') {
             steps {
                 container('trivy') {
-                    sh "trivy image --severity HIGH,CRITICAL ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
+                    sh "trivy image --severity HIGH,CRITICAL ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG}"
                 }
             }
         }
@@ -71,10 +70,10 @@ spec:
             steps {
                 container('docker-cli') {
                     withCredentials([usernamePassword(credentialsId: "${CRED_ID}", usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                        sh "echo \$PASS | docker login -u \$USER --password-stdin"
-                        sh "docker push ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
-                        sh "docker tag ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_USER}/${IMAGE_NAME}:latest"
-                        sh "docker push ${DOCKER_USER}/${IMAGE_NAME}:latest"
+                        sh "echo \$DOCKER_CREDS_PSW | docker login -u \$DOCKER_CREDS_USR --password-stdin"
+                        sh "docker push ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG}"
+                        sh "docker tag ${DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_CREDS_USR}/${IMAGE_NAME}:latest"
+                        sh "docker push ${DOCKER_CREDS_USR}/${IMAGE_NAME}:latest"
                     }
                 }
             }
