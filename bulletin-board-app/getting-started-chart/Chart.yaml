@@ -1,0 +1,6 @@
+apiVersion: v2
+name: getting-started-chart
+description: A Helm chart for deploying getting-started-app in Kubernetes
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
