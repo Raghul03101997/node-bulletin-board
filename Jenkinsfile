@@ -85,15 +85,9 @@ spec:
         stage('5. Deploy to Kubernetes') {
             steps {
                 container('kubectl') {
-                    sh """
-                        echo "--- Deploying to Development Environment via Helm ---"
-                        helm upgrade --install getting-started-app ./getting-started-chart \
-                          -n jenkins \
-                          -f ./getting-started-chart/values-dev.yaml \
-                          --set image.tag=${IMAGE_TAG} \
-                          --atomic \
-                          --timeout 2m
-                    """
+                    dir('bulletin-board-app') {
+                        sh "helm upgrade --install getting-started-app ./getting-started-chart -n jenkins -f ./getting-started-chart/values-dev.yaml"
+                    }
                 }
             }
         }
