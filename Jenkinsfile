@@ -86,21 +86,13 @@ spec:
             steps {
                 container('kubectl') {
                     sh """
-                        echo "--- 1. Generating Deployment Manifest ---"
-                        kubectl create deployment ${IMAGE_NAME} --image=${env.DOCKER_CREDS_USR}/${IMAGE_NAME}:${IMAGE_TAG} --dry-run=client -o yaml > deploy.yaml
-                        
-                        echo "--- 2. Manifest Preview ---"
-                        cat deploy.yaml
-                        
-                        echo "--- 3. Applying Manifest to 'jenkins' Namespace ---"
-                        kubectl apply -f deploy.yaml -n jenkins
-                        
-                        echo "--- 4. Checking Created Resources ---"
-                        kubectl get deployments -n jenkins
-                        kubectl get pods -n jenkins
-                        
-                        echo "--- 5. Waiting for Rollout ---"
-                        kubectl rollout status deployment/${IMAGE_NAME} -n jenkins --timeout=60s
+                        echo "--- Deploying to Development Environment via Helm ---"
+                        helm upgrade --install getting-started-app ./getting-started-chart \
+                          -n jenkins \
+                          -f ./getting-started-chart/values-dev.yaml \
+                          --set image.tag=${IMAGE_TAG} \
+                          --atomic \
+                          --timeout 2m
                     """
                 }
             }
